@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Saeri Project</title>
+
+<style>
+
+:root{
+    --main-color:#2c2740;
+    --glow-color:#4a426b;
+    --text-white:#ffffff;
+}
+
+body{
+    background:black;
+    margin:0;
+    height:100vh;
+    overflow:hidden;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    cursor:url('Normal.PNG'),auto;
+}
+
+*{
+    cursor:url('Normal.PNG'),auto !important;
+    box-sizing:border-box;
+}
+
+#start-screen{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+.sphere{
+    width:20px;
+    height:20px;
+    background:white;
+    border-radius:50%;
+    box-shadow:0 0 20px rgba(255,255,255,.8);
+    animation:breathe 3s ease-in-out infinite;
+    margin-bottom:25px;
+}
+
+@keyframes breathe{
+    0%,100%{
+        transform:scale(1);
+    }
+
+    50%{
+        transform:scale(1.4);
+    }
+}
+
+.start-text{
+    color:white;
+    font-size:18px;
+    font-weight:bold;
+}
+
+#game-container{
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    height:100vh;
+    padding:15px;
+    gap:12px;
+}
+
+.media-container{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:10px;
+    max-height:45vh;
+}
+
+.character-img{
+    max-width:90%;
+    max-height:30vh;
+    object-fit:contain;
+    border-radius:15px;
+    opacity:0;
+    transform:translateY(15px);
+}
+
+.audio-player{
+    width:320px;
+    background:var(--main-color);
+    border:1px solid var(--glow-color);
+    padding:10px 15px;
+    border-radius:15px;
+    opacity:0;
+    transform:translateY(15px);
+}
+
+.fade-in-media{
+    animation:mediaAppearance .7s ease forwards;
+}
+
+@keyframes mediaAppearance{
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+.dialogue-box{
+    width:90%;
+    max-width:750px;
+    max-height:25vh;
+    overflow-y:auto;
+    background:rgba(15,15,25,.92);
+    border:1.5px solid var(--main-color);
+    border-radius:14px;
+    padding:15px;
+    color:white;
+    text-align:center;
+    direction:rtl;
+    line-height:1.7;
+    font-size:17px;
+    white-space:pre-line;
+    display:none;
+}
+
+.dialogue-box::-webkit-scrollbar{
+    width:5px;
+}
+
+.dialogue-box::-webkit-scrollbar-thumb{
+    background:#666;
+    border-radius:10px;
+}
+
+#buttons-container{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.choice-btn{
+    background:var(--main-color);
+    color:white;
+    border:1px solid var(--glow-color);
+    padding:10px 24px;
+    border-radius:10px;
+    font-size:15px;
+    font-weight:bold;
+    display:none;
+    opacity:0;
+    transition:.3s;
+}
+
+.choice-btn:hover{
+    transform:scale(1.05);
+}
+
+.btn-show{
+    display:block !important;
+    animation:btnFade .4s forwards;
+}
+
+@keyframes btnFade{
+    to{
+        opacity:1;
+    }
+}
+
+.heart{
+    position:absolute;
+    color:red;
+    font-size:15px;
+    pointer-events:none;
+    animation:flyUp 1.5s ease-out forwards;
+}
+
+@keyframes flyUp{
+    0%{
+        transform:translate(0,0) scale(1);
+        opacity:1;
+    }
+
+    100%{
+        transform:translate(var(--x),-100px) scale(.5);
+        opacity:0;
+    }
+}
+
+</style>
+</head>
+
+<body onclick="createHearts(event)">
+
+<div id="start-screen" onclick="startGame()">
+    <div class="sphere"></div>
+    <div class="start-text">انت زين ؟</div>
+</div>
+
+<div id="game-container">
+
+    <div class="media-container" id="media-box"></div>
+
+    <div class="dialogue-box" id="text-box"></div>
+
+    <div id="buttons-container">
+
+        <button class="choice-btn" id="btn-1" onclick="nextDialogue(1)">
+            و انتيي بخيرر سيريي
+        </button>
+
+        <button class="choice-btn" id="btn-2" onclick="nextDialogue(2)">
+            ههههههه حلتتتيييتتهه
+        </button>
+
+        <button class="choice-btn" id="btn-3" onclick="nextDialogue(3)">
+            ثكرا ثكرا
+        </button>
+
+        <button class="choice-btn" id="btn-8" onclick="finish()">
+            اتفق اتفق
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+let index = 0;
+let currentStep = 0;
+let typeTimeout;
+
+const dialogues = [
+
+{
+    type:"img",
+    src:"z1.png",
+
+    text:
+` كل عامم و انتت بخيرر اليوم مرة يوم مميز لأنه انولد فيه شخص حباب متلك الله يحفظك X3`,
+
+    btnId:"btn-1"
+},
+
+{
+    type:"img",
+    src:"z2.png",
+
+    text:`اليوم صا عمرك 17 صح ؟ شفت اتذكر ما نسيت 3:؟`,
+
+    btnId:"btn-2"
+},
+
+{
+    type:"img",
+    src:"z3.png",
+
+    text:`يوم ميلاد سعيد دندن اتمنى تكون كل ايامك الجاية فرح و نجاح و نضل اصحاب لأني مرة فرحانه اني عرفت شخص متلك و اعتبرك من افضل الناس اللي رفتهم بحياتي  و مرةة افرح وقت نحكي هو اي احيانا بنضل كثير ما نحكي بس وجودك بس يخليني مرة فرحنن و شكرا لك مرة لأنك كنت سبب اني اعرف شخص مثلك و بعد بسببك عرفت كثير ناس ما توقعت قبل اني اعرفهم متل اكيني و نيفر و كثير غيرهم مدري شو اقول بعد بس ... انت شخص مرة قريب لقلبي و اتمنى لك كل خير 💙 😭 `,
+
+    btnId:"btn-3"
+},
+
+{
+    type:"audio_img",
+
+    imgSrc:"z4.png",
+    audioSrc:"videoplayback.m4a",
+
+    text:`الأغنيه غريبه بس تعجبني 3:؟`,
+
+    btnId:"btn-8"
+}
+
+];
+
+function startGame(){
+
+    document.getElementById("start-screen").style.display="none";
+
+    document.getElementById("game-container").style.display="flex";
+
+    loadStep(0);
+}
+
+function loadStep(num){
+
+    currentStep = num;
+
+    const current = dialogues[num];
+
+    const mediaBox = document.getElementById("media-box");
+
+    const textBox = document.getElementById("text-box");
+
+    clearTimeout(typeTimeout);
+
+    mediaBox.innerHTML = "";
+
+    textBox.innerHTML = "";
+
+    textBox.style.display = "block";
+
+    mediaBox.style.display = "flex";
+
+    index = 0;
+
+    if(current.type === "img"){
+
+        const img = document.createElement("img");
+
+        img.src = current.src;
+
+        img.className = "character-img fade-in-media";
+
+        mediaBox.appendChild(img);
+    }
+
+    else if(current.type === "audio_img"){
+
+        const img = document.createElement("img");
+
+        img.src = current.imgSrc;
+
+        img.className = "character-img fade-in-media";
+
+        const playerDiv = document.createElement("div");
+
+        playerDiv.className = "audio-player fade-in-media";
+
+        playerDiv.innerHTML =
+`
+<audio controls>
+<source src="${current.audioSrc}" type="audio/mpeg">
+</audio>
+`;
+
+        mediaBox.appendChild(img);
+        mediaBox.appendChild(playerDiv);
+    }
+
+    else{
+
+        mediaBox.style.display = "none";
+    }
+
+    typeWriter(current.text,current.btnId,20);
+}
+
+function typeWriter(text,btnId,speed){
+
+    if(index < text.length){
+
+        document.getElementById("text-box").innerHTML += text.charAt(index);
+
+        index++;
+
+        const box = document.getElementById("text-box");
+
+        box.scrollTop = box.scrollHeight;
+
+        typeTimeout = setTimeout(()=>{
+            typeWriter(text,btnId,speed);
+        },speed);
+    }
+
+    else{
+
+        document.getElementById(btnId).classList.add("btn-show");
+    }
+}
+
+function nextDialogue(num){
+
+    document.querySelectorAll(".choice-btn").forEach(b=>{
+
+        b.style.display="none";
+
+        b.classList.remove("btn-show");
+    });
+
+    loadStep(num);
+}
+
+function finish(){
+
+    alert("النهايه");
+}
+
+function createHearts(e){
+
+    for(let i=0;i<6;i++){
+
+        const heart = document.createElement("div");
+
+        heart.innerHTML = "❤️";
+
+        heart.className = "heart";
+
+        heart.style.left = (e.clientX - 5) + "px";
+
+        heart.style.top = (e.clientY - 5) + "px";
+
+        const randomX = (Math.random() - 0.5) * 100;
+
+        heart.style.setProperty("--x", randomX + "px");
+
+        document.body.appendChild(heart);
+
+        setTimeout(()=>{
+            heart.remove();
+        },1500);
+    }
+}
+
+</script>
+
+</body>
+</html>
